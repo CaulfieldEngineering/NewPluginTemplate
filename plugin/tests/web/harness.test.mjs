@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { PNG } from 'pngjs';
 import { compareScreenshot } from './visual.mjs';
-import { findCodex, reviewDifferences } from './ai-review.mjs';
+import { findCodex, reviewDifferences, codexOut } from './ai-review.mjs';
 
 function fixture(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wonderlab-web-test-'));
@@ -122,6 +122,35 @@ test('a changed screenshot passes both images to read-only Codex without a shell
   assert.equal(calls, 1);
   assert.equal(result.reviews[0].status, 'reviewed');
   assert.match(fs.readFileSync(result.report, 'utf8'), /Looks broken: the scope is missing/);
+});
+
+test('Codex out of credits: Claude reads both screenshots instead, still read-only and advisory', async t => {
+  const { directory, difference, files, write } = fixture(t);
+  write(files.reference);
+  const bin = path.join(directory, 'bin');
+  fs.mkdirSync(bin);
+  const claude = path.join(bin, process.platform === 'win32' ? 'claude.exe' : 'claude');
+  fs.writeFileSync(claude, '');
+  const status = path.join(directory, 'codex-status.json');
+  fs.writeFileSync(status, JSON.stringify({ out: { since: new Date().toISOString(), until: new Date(Date.now() + 86400e3).toISOString(), reason: 'out of credits' } }));
+  let calls = 0;
+  const result = await reviewDifferences([difference], {
+    outDir: directory, env: { PATH: bin, HQ_CODEX_STATUS: status },
+    run: async (file, args, options) => {
+      calls++;
+      assert.equal(file, claude);
+      assert.ok(args.includes('-p'));
+      assert.equal(args[args.indexOf('--allowedTools') + 1], 'Read');
+      assert.equal(args.includes('exec'), false);
+      assert.ok(options.input.includes(files.reference) && options.input.includes(files.actual));
+      return { code: 0, stdout: 'Plausibly intended.' };
+    }
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.reviews[0].status, 'reviewed');
+  assert.equal(codexOut({ HQ_CODEX_STATUS: status }).reason, 'out of credits');
+  fs.writeFileSync(status, JSON.stringify({ out: null }));
+  assert.equal(codexOut({ HQ_CODEX_STATUS: status }), null);
 });
 
 test('Codex failure remains advisory and does not claim a visual verdict', async t => {
