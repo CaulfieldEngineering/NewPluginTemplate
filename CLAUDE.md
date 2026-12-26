@@ -32,6 +32,14 @@ set(wPLUGIN_CODE        "MPLG")   # Unique 4-char code per plugin
 
 The build scripts (`scripts/`), CI/CD pipeline, and installer configs all read from `config.cmake` dynamically — no other files need hardcoded names.
 
+## Working from VS Code and from other agent sessions
+
+Open `NewPluginTemplate.code-workspace`: this repository and WizardCore (cloned beside it). More than one agent session works on this project, on more than one computer. What keeps them together is this repository, so in every session:
+
+1. **Start:** `git pull` on `development` (if it is not there yet, make it from `staging`), then read the last entries of `docs/design-journal.md`.
+2. **While working:** add to `docs/design-journal.md`, oldest first, never rewritten: a dated heading, what was worked on, what was decided and why, what went wrong, what is still open. This repository is or may become public: nothing private in it.
+3. **End:** commit and push to `development`, so the next session starts from it. If someone else pushed meanwhile, pull and settle it; never force-push.
+
 ## Directory structure
 
 ```
