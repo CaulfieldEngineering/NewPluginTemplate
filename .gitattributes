@@ -9,4 +9,6 @@ scripts/**/*.sh text eol=lf
 Build.bat text eol=crlf
 # DAW projects and their sound: never touch the bytes
 *.cpr binary
+*.rpp -text
+tests/daw-projects/logic/** binary
 *.wav binary

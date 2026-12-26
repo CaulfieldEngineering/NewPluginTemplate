@@ -241,6 +241,7 @@ hand; the automated Cubase comparison still needs its own harness project and go
 
 ```powershell
 python -m unittest discover -s tests/lib -p test_runner.py -v
+python -m unittest discover -s tests/lib -p test_new_plugin.py -v   # scripts/new_plugin.py: name, code, DAW projects
 ```
 
 These tests exercise failed staging/restoration, build-path containment, all four statuses and coverage,

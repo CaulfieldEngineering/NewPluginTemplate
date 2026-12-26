@@ -11,7 +11,9 @@ set(wFORMATS                    VST3 Standalone)
 set(wIS_SYNTH                   FALSE)
 set(wNEEDS_MIDI_INPUT           FALSE)
 set(wNEEDS_MIDI_OUTPUT          FALSE)
-set(wPLUGIN_CODE                "EXPL")
+# Hosts tell plugins apart by the manufacturer code plus this code, so every plugin needs its own, and it never changes
+# once the plugin is on sale. "Tmpl" is the template's; scripts/new_plugin.py gives a new plugin its own.
+set(wPLUGIN_CODE                "Tmpl")
 set(wPLUGIN_CATEGORY            Fx)
 
 # [Claude 2026-10-29] Pipeline and test settings (see README.md, "Tests and the release pipeline")
