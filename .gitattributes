@@ -7,3 +7,6 @@ tests/**/*.bat text eol=crlf
 scripts/**/*.sh text eol=lf
 # The double-click build
 Build.bat text eol=crlf
+# DAW projects and their sound: never touch the bytes
+*.cpr binary
+*.wav binary

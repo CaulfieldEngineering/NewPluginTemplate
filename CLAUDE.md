@@ -30,6 +30,8 @@ set(wPROJECT_VERSION    "0.1.0")
 set(wPLUGIN_CODE        "MPLG")   # Unique 4-char code per plugin
 ```
 
+First steps in a new plugin: build it, open the project in `tests/daw-projects/cubase/`, insert the plugin on the Audio track, save, commit.
+
 The build scripts (`scripts/`), CI/CD pipeline, and installer configs all read from `config.cmake` dynamically — no other files need hardcoded names.
 
 ## Working from VS Code and from other agent sessions
@@ -55,6 +57,7 @@ Open `NewPluginTemplate.code-workspace`: it holds this repository and Wonderlab 
 /plugin/sample_audio/ ← Demo audio tracks for the Wonderlab web build
 /scripts/             ← Build scripts: win/, mac/, web/, lib/, sequence.json (see scripts/README.md)
 /tests/               ← Test scripts: win/, mac/, web/, lib/, sequence.json (see tests/README.md)
+/tests/daw-projects/  ← Ready-made DAW projects for trying the plugin by hand (see its README.md)
 /docs/                ← Project documents (to-do, change notes, release checklist). Only README, CLAUDE and CHANGELOG stay at the top; new documents go here
 /cmake/               ← CPM cmake package manager bootstrap
 /libs/                ← Dependencies land here (juce, wizardcore — git-ignored)

@@ -13,6 +13,7 @@ tests/
   mac/                        universal test-*.sh, run-all.sh, run-all-product-tests.sh
     product/                  this plugin's test-*.sh scripts
   web/                        web suite, iPhone/manual, staging-preview and post-release wrappers
+  daw-projects/               ready-made DAW projects for trying the plugin by hand; no script opens them
   lib/                        shared runner, result format, build selection and host cleanup
   results/YYYY-MM-DD_HHMM/     <ID>.json, <ID>-artifacts/, summary.md/json, product-summary.md/json
 ```
@@ -235,7 +236,8 @@ This reads only result files present in that run; it never fills absent tests wi
 The same skeleton is carried in NewPluginTemplate. Product name, codes, build directory, golden directory,
 settings and smoke-control names come from `config.cmake`. Empty product-specific harness/control settings
 remain PLANNED until the new plugin supplies them. Do not copy another plugin's audio golden or DAW project
-and call it a test of the new plugin. Existing `plugin/tests` suites remain the owners of their assertions.
+and call it a test of the new plugin. The projects in `daw-projects/` are for working by
+hand; the automated Cubase comparison still needs its own harness project and golden. Existing `plugin/tests` suites remain the owners of their assertions.
 
 ```powershell
 python -m unittest discover -s tests/lib -p test_runner.py -v

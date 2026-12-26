@@ -56,3 +56,13 @@ web/web-template/yarn-error.log*
 # [Claude 2026-10-31] Pinned tools fetched by scripts/lib/tools.py, and build-step results (scripts/lib/report.py)
 .tools/
 scripts/results/
+
+# DAW test projects (tests/daw-projects): what the DAWs write beside a project.
+tests/daw-projects/**/Auto Saves/
+tests/daw-projects/**/Edits/
+tests/daw-projects/**/Images/
+tests/daw-projects/**/Mixdown/
+tests/daw-projects/**/Track Pictures/
+tests/daw-projects/**/*.bak
+tests/daw-projects/**/*.csh
+tests/daw-projects/**/*.peak
