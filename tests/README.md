@@ -249,7 +249,7 @@ installed plugin.
 
 The work branch is `development`; `test.yml` runs on every push to it.
 
-**One command** (Joe approved, 2026-10-31), from a clean checkout of the commit to release:
+**One command**, from a clean checkout of the commit to release:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Release-Check.ps1 -Report rc-<x.y.z>
@@ -263,8 +263,7 @@ commit to `development`. It waits for that push's GitHub run and writes `tests/r
 `$HOME\.wla-test\env.ps1` and `~/.wla-test/env.sh` (which may define `wla_release_pause` / `wla_release_resume`
 hooks around the Mac run). The steps it automates:
 
-Joe: "when we go to release in a normal process, I'm expecting one test run/GitHub run which yields a passing
-report before moving on." On the final commit, run `Run-All` once on each machine (Windows including web, Mac
+A release needs one test run and one GitHub run that give a passing report before moving on. On the final commit, run `Run-All` once on each machine (Windows including web, Mac
 including Logic and the microphone) and let GitHub run once. Then compile the one report:
 
 ```powershell
@@ -305,7 +304,7 @@ running, or was cut off if `run-end` has been written.
 {"v": 1, "time": "2026-10-31T13:31:40-04:00", "event": "run-end", "run": "all", "status": "PASS", "counts": {"PASS": 225, "FAIL": 0, "SKIP": 0, "PLANNED": 13}, "seconds": 3555.0}
 ```
 
-Run times (Joe, 2026-10-31: "test suite started at xxx and ended at yyy so I can feel for how long they all take"):
+Run times:
 `Run-All` (both platforms) and `Run-Release-Check.ps1` print the start, end and duration when they finish; the
 single report opens with the whole run's start, end and total, and gives Started / Finished / Duration per machine,
 per GitHub job and for the GitHub run, and a Duration per test; the dashboard shows the run's start with a live
@@ -322,7 +321,7 @@ in the background on this machine's tailnet address, port 4120, and open it; `Da
 `-BindHost`/`--host` takes this machine's tailnet address instead (100.64.0.0/10 only; never public).
 `Run-All -Dashboard` / `run-all.sh --dashboard` and the release check start it too.
 
-The picker at the top (Joe, 2026-10-31) chooses what the page shows: Run all (every machine, or Windows or Mac alone),
+The picker at the top chooses what the page shows: Run all (every machine, or Windows or Mac alone),
 one of the Test Suites (SU-01 to SU-06), or a single test. It lists every test that will run, in run order (this
 platform's product tests first, then the rest in `sequence.json` order, as `run.py` runs them), before anything starts,
 and fills in as it runs: an icon per row (hollow circle not started, spinner running, check passed, cross failed, muted

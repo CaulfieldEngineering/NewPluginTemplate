@@ -4,7 +4,7 @@
 
 NewPluginTemplate is the **GitHub template repository** for all new Wonderland Audio plugin projects. It is not a shipping product — it is the standardized starting point that every new plugin repo is cloned from.
 
-The authoritative standards for development conventions live in the **WLA Playbook**, specifically `03-development-pipeline.md`.
+**Standards.** Before you start, read the page "Software Standards" in Blocks, the owner's notes app: `Company/Org chart/Engineering/Software Standards.md`. It says how we write, test, review and release software. If you cannot reach Blocks, say so, follow this repository's own files, and do not guess what the page says.
 
 ## Role in the ecosystem
 
@@ -132,6 +132,7 @@ The GitHub repository name and `wPLUGIN_NAME` in `config.cmake` can differ (e.g.
 
 ## Branch convention
 
-- `staging` — active development branch (default). Pushes here deploy the web app to CaulfieldEngineering.com.
+- `development` — where the work happens; pushes run the tests.
+- `staging` — the default branch, and what a new plugin repository is copied from. It takes `development` once its tests pass. Pushes here deploy the web app to CaulfieldEngineering.com.
 - `production` — production release target. Tags on `production` deploy installers to WordPress and the web app to WonderlandAudio.com; the pipeline refuses a tag that isn't on `production`. [Claude 2026-10-29: was `main`, which Tertiary's repo doesn't have; the tag check now uses `production` in both.]
 - Work branches (any other name) run `test.yml` on every push.

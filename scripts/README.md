@@ -1,6 +1,6 @@
 # Build and release scripts
 
-<!-- [Claude 2026-10-31] Replaces run_local/ (Joe approved the layout, 2026-10-31: "yes perfecto"). Same pattern as tests/. -->
+<!-- [Claude 2026-10-31] Replaces run_local/. Same pattern as tests/. -->
 
 The build is written once. A desk and GitHub run the same scripts: `.github/workflows/test.yml` (work branches) and
 `workflow.yml` (staging and `v*` tags) call them for the build, installer, Mac signing and notarization, verification
@@ -77,8 +77,7 @@ results upload carries it). The test dashboard can read these folders the same w
 
 ## Tools: portable, pinned, repo-local
 
-Joe, 2026-10-31: "Anything like pluginval gets installed to a local folder during the script instead of hardcoding
-its location on the mini PC." `lib/tools.py` reads `lib/tools.json` and gives each tool from, in order: its override
+Tools such as pluginval are installed to a local folder by the scripts, never read from a fixed place on one computer. `lib/tools.py` reads `lib/tools.json` and gives each tool from, in order: its override
 variable, `.tools/<tool>-<version>/` (git-ignored; `WLA_TOOLS_DIR` moves it, for example to share one emsdk between
 checkouts), or a fresh download there with its SHA-256 checked before it is unpacked (git tools: the pinned commit).
 Tests use the same lookup (`tests/lib/common.py tool()`), so `$HOME\.wla-test\env.ps1` and `~/.wla-test/env.sh` are
