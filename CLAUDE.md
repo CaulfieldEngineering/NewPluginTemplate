@@ -34,7 +34,7 @@ The build scripts (`scripts/`), CI/CD pipeline, and installer configs all read f
 
 ## Working from VS Code and from other agent sessions
 
-Open `NewPluginTemplate.code-workspace`: it holds this repository. Double-click `Build.bat` for a local Windows build. More than one agent session works on this project, on more than one computer. This repository keeps them together.
+Open `NewPluginTemplate.code-workspace`: it holds this repository and Wonderlab (the shared code for the web demos, cloned beside it; changes there are committed in its own repository). Double-click `Build.bat` for a local Windows build. More than one agent session works on this project, on more than one computer. This repository keeps them together.
 
 **What goes where.** Each fact is written in one place, and the other links to it.
 
