@@ -34,11 +34,18 @@ The build scripts (`scripts/`), CI/CD pipeline, and installer configs all read f
 
 ## Working from VS Code and from other agent sessions
 
-Open `NewPluginTemplate.code-workspace`: it holds this repository. Double-click `Build.bat` for a local Windows build. More than one agent session works on this project, on more than one computer. What keeps them together is this repository, so in every session:
+Open `NewPluginTemplate.code-workspace`: it holds this repository. Double-click `Build.bat` for a local Windows build. More than one agent session works on this project, on more than one computer. This repository keeps them together.
 
-1. **Start:** `git pull` on `development` (if it is not there yet, make it from `staging`), then read the last entries of `docs/design-journal.md`.
-2. **While working:** add to `docs/design-journal.md`, oldest first, never rewritten: a dated heading, what was worked on, what was decided and why, what went wrong, what is still open. This repository is or may become public: nothing private in it.
-3. **End:** commit and push to `development`, so the next session starts from it. If someone else pushed meanwhile, pull and settle it; never force-push.
+**What goes where.** Each fact is written in one place, and the other links to it.
+
+- **This folder: how it works and why.** Requirements, architecture, journal, decisions, datasheets, known bugs, small technical to-dos, release notes. Someone given only this folder can pick up the work. It is or may become public: nothing private in it.
+- **Blocks (the owner's notes app), on the project's page: what he is doing and when.** Goal, dates, big steps, what is blocked, and one line on where it stands. If you cannot reach Blocks, leave it: put a "For the project page" line in your journal entry, and the next session that can reach it copies it over.
+
+**In every session:**
+
+1. **Start:** `git pull` on `development` (if it is not there yet, make it from `staging`). Read the last entries of `docs/design-journal.md`. Work not committed and pushed on another computer cannot be seen from here: if the journal or the owner mentions work you cannot find, say so before changing the same files.
+2. **While working:** larger work goes on its own branch, merged into `development` when it is done.
+3. **End:** add a dated entry to `docs/design-journal.md` (oldest first, never rewritten): what was done, what was decided and why, what went wrong, what is open. Commit. Then `git fetch`: if `development` moved, bring the other side's work in, settle it and run the checks again. Push. Never force-push. Last, update the line on where it stands on the project's page in Blocks.
 
 ## Directory structure
 
