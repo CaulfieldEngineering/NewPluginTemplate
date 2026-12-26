@@ -40,6 +40,7 @@ The build scripts (`scripts/`), CI/CD pipeline, and installer configs all read f
 /plugin/sample_audio/ ← Demo audio tracks for the Wonderlab web build
 /scripts/             ← Build scripts: win/, mac/, web/, lib/, sequence.json (see scripts/README.md)
 /tests/               ← Test scripts: win/, mac/, web/, lib/, sequence.json (see tests/README.md)
+/docs/                ← Project documents (to-do, change notes, release checklist). Only README, CLAUDE and CHANGELOG stay at the top; new documents go here
 /cmake/               ← CPM cmake package manager bootstrap
 /libs/                ← Dependencies land here (juce, wizardcore — git-ignored)
 /package_config/      ← Installer templates (Inno Setup, macOS productbuild)

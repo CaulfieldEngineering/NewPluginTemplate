@@ -17,7 +17,7 @@
 #
 # PLACEHOLDER (Tertiary's ui-tests branch, arriving later): UI robot tests that drive the real plugin window,
 # and the auval/CI changes made there. They get their own job below ("ui-tests") when they land; see
-# plugin/tests/ui/README.md and DEV-TO-DO.md.
+# plugin/tests/ui/README.md and docs/DEV-TO-DO.md.
 #
 # Mac minutes count 10x on private repos, so the Intel job reuses the Apple Silicon build.
 # ==========================================================================================
@@ -310,7 +310,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Placeholder
-      run: echo "UI robot tests not ported yet (see plugin/tests/ui/README.md and DEV-TO-DO.md)."
+      run: echo "UI robot tests not ported yet (see plugin/tests/ui/README.md and docs/DEV-TO-DO.md)."
 
 
   # Job: Web demo builds and Playwright tests (Wonderlab), nothing is deployed

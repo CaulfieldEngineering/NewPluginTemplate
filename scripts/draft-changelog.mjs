@@ -9,7 +9,7 @@
 //   node scripts/draft-changelog.mjs --version 1.1.0 --date 2026-10-31 --test-plan <path> --dry-run
 //
 // What it does:
-//   1. gathers what changed since the last v* tag: the commit messages, CLAUDE_CHANGES.md if there is one, the
+//   1. gathers what changed since the last v* tag: the commit messages, docs/CLAUDE_CHANGES.md if there is one, the
 //      test plan's regression list (the "## Regression checks" section of --test-plan, by default
 //      ../HQ/plans/<wPRODUCT_SLUG>-test-plan.md if that exists), and this version's current entry if there is one;
 //   2. asks `claude -p` to write the entry with the fixed style guide below (no tools, no MCP servers, no hooks:
@@ -51,7 +51,7 @@ const range = lastTag ? `${lastTag}..HEAD` : 'HEAD';
 const commits = git('log', range, '--no-merges', '--format=- %s%n%b').replace(/\n{3,}/g, '\n\n');
 
 const read = (p) => (p && existsSync(p) ? readFileSync(p, 'utf8') : '');
-const claudeChanges = read(join(ROOT, 'CLAUDE_CHANGES.md'));
+const claudeChanges = read(join(ROOT, 'docs', 'CLAUDE_CHANGES.md'));
 const SLUG = cfg('wPRODUCT_SLUG') || PLUGIN.toLowerCase();
 const planPath = args['test-plan'] || join(ROOT, '..', 'HQ', 'plans', `${SLUG}-test-plan.md`);
 const plan = read(planPath);

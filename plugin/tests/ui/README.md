@@ -8,4 +8,4 @@ When it lands in Tertiary, port it here the same way as the rest of `plugin/test
 - a step in `plugin/tests/run_all.ps1` (marked there)
 - a row in the README's stage table (stages 1 and 3)
 
-Tracked in `DEV-TO-DO.md`.
+Tracked in `docs/DEV-TO-DO.md`.

@@ -18,7 +18,7 @@ Tick through it for every version of every plugin. Each line is **who** · **whe
 - [ ] **Version set.** Claude · `wPROJECT_VERSION` in `config.cmake` · equals `<x.y.z>`, newer than every tag
 - [ ] **Side branches in.** Claude · release branch · every branch meant for this release merged, each green on GitHub first
 - [ ] **Pipeline gaps closed.** Claude · test plan, "Gaps in the pipeline" · each one fixed or marked fine by Joe
-- [ ] **Claude's changes listed.** Claude · `CLAUDE_CHANGES.md` · every change has file, function, how tested, how to undo
+- [ ] **Claude's changes listed.** Claude · `docs/CLAUDE_CHANGES.md` · every change has file, function, how tested, how to undo
 - [ ] **Changelog drafted.** Claude · `node scripts/draft-changelog.mjs` in the plugin repo · `CHANGELOG.md` has `## <x.y.z> (release date)` with the `<!-- draft` line; at most 8 bullets, user words, no internal IDs, no em-dashes, nothing that isn't in the changes
 - [ ] **Store and site ready.** Claude · WooCommerce product, Redirection, Elementor · price right; key source auto generated (prefix, limit, lifetime); `wWOO_PRODUCT_ID` set; download redirects `/<plugin>-download-mac` and `-windows` exist; one `wla-version` widget on the home page; exactly one `wla-changelog` widget on the changelog page; `config/products/<slug>.mjs` in wla-site-tests has its `release` section
 
