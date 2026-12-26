@@ -1,7 +1,6 @@
 {
 	"folders": [
-		{ "name": "NewPluginTemplate", "path": "." },
-		{ "name": "WizardCore", "path": "../WizardCore" }
+		{ "name": "NewPluginTemplate", "path": "." }
 	],
 	"settings": {}
 }
