@@ -1,0 +1,7 @@
+{
+	"folders": [
+		{ "name": "NewPluginTemplate", "path": "." },
+		{ "name": "Wonderlab", "path": "../Wonderlab" }
+	],
+	"settings": {}
+}

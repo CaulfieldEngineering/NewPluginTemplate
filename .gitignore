@@ -1,5 +1,13 @@
 build/
+build-*/
 libs/
+# [Claude 2026-10-29] test output
+results/
+plugin/tests/reaper/out/
+plugin/tests/reaper/input.wav
+# [Codex 2026-10-30] Browser test screenshots, diffs, logs and advisory AI reports.
+plugin/tests/web/out/
+plugin/tests/web/node_modules/
 plugin/sourceListResult.cmake
 
 # ============================================================================
@@ -41,3 +49,20 @@ web/web-template/yarn-error.log*
 
 # Optional: uncomment if not using package-lock
 # web/package-lock.json
+
+# [Claude 2026-10-31] Finder metadata; tracked copies made clean Mac checkouts look dirty.
+.DS_Store
+
+# [Claude 2026-10-31] Pinned tools fetched by scripts/lib/tools.py, and build-step results (scripts/lib/report.py)
+.tools/
+scripts/results/
+
+# DAW test projects (tests/daw-projects): what the DAWs write beside a project.
+tests/daw-projects/**/Auto Saves/
+tests/daw-projects/**/Edits/
+tests/daw-projects/**/Images/
+tests/daw-projects/**/Mixdown/
+tests/daw-projects/**/Track Pictures/
+tests/daw-projects/**/*.bak
+tests/daw-projects/**/*.csh
+tests/daw-projects/**/*.peak
