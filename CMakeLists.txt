@@ -19,6 +19,14 @@ endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/config.cmake)
 
 
+# Stop a new plugin that still has the template's code (or the one the template had before, which a released plugin
+# owns): a DAW would take the two for the same plugin.
+# =====================================================================
+if (NOT wPLUGIN_NAME STREQUAL "NewPluginTemplate" AND wPLUGIN_CODE MATCHES "^(Tmpl|EXPL)$")
+    message(FATAL_ERROR "config.cmake: ${wPLUGIN_NAME} needs its own wPLUGIN_CODE. Run: python scripts/new_plugin.py")
+endif()
+
+
 # Allow environment variable to override the default version from config.cmake (e.g., GitHub tag)
 # =====================================================================
 if(NOT DEFINED wPROJECT_VERSION AND DEFINED ENV{wPROJECT_VERSION})

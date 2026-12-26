@@ -66,3 +66,15 @@ tests/daw-projects/**/Track Pictures/
 tests/daw-projects/**/*.bak
 tests/daw-projects/**/*.csh
 tests/daw-projects/**/*.peak
+tests/daw-projects/**/Backups/
+tests/daw-projects/**/peaks/
+tests/daw-projects/**/*.rpp-bak
+tests/daw-projects/**/*.reapeaks
+tests/daw-projects/**/Autosave/
+tests/daw-projects/**/Freeze Files.nosync/
+tests/daw-projects/**/Project File Backups/
+tests/daw-projects/**/Undo Data.nosync/
+tests/daw-projects/**/WindowImage.jpg
+
+# Python
+__pycache__/

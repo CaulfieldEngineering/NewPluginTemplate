@@ -16,7 +16,7 @@ NewPluginTemplate  ──(gh repo create --template)──→  New plugin repo
                                                     build scripts in scripts/ (ready to use)
 ```
 
-New repos are created from this template using `NewRepositoryScript/NewRepositoryMac.sh` (or `NewRepositoryWin.bat` on Windows), which also sets up GitHub secrets automatically.
+New repos are created from this template using `NewRepositoryScript/NewRepositoryMac.sh` (or `NewRepositoryWin.bat` on Windows), which also sets up GitHub secrets automatically and runs `scripts/new_plugin.py`: the plugin's name, its own four-character code, and the plugin in the slot of the projects in `tests/daw-projects`. For a copy made any other way, run it yourself.
 
 ## How to customize for a new plugin
 
@@ -27,10 +27,10 @@ set(wPLUGIN_NAME        "MyPlugin")
 set(wCOMPANY_NAME       "Wonderland Audio")
 set(wCOMPANY_ID         "WonderlandAudio")
 set(wPROJECT_VERSION    "0.1.0")
-set(wPLUGIN_CODE        "MPLG")   # Unique 4-char code per plugin
+set(wPLUGIN_CODE        "Mplg")   # Its own four characters; hosts know the plugin by it, so it never changes after a release
 ```
 
-First steps in a new plugin: build it, open the project in `tests/daw-projects/cubase/`, insert the plugin on the Audio track, save, commit.
+First steps in a new plugin: build it, put it where your DAW looks, open that DAW's project in `tests/daw-projects/` (the plugin is already on the Audio track), set it up, save, commit. How: `tests/daw-projects/README.md`.
 
 The build scripts (`scripts/`), CI/CD pipeline, and installer configs all read from `config.cmake` dynamically — no other files need hardcoded names.
 
