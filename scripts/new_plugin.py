@@ -7,7 +7,7 @@
     python scripts/new_plugin.py --name MyDelay --code MyDl --yes
 
 It writes the name and the code to config.cmake, and puts the plugin in the slot of the ready-made projects in
-tests/daw-projects, in place of the template's plugin. Hosts tell plugins apart by the code, so it is chosen once and
+tests/daw-projects, in place of the template's plugin, and names those projects after it. Hosts tell plugins apart by the code, so it is chosen once and
 never changes after a release. Run it again only before that. Codes used by the other plugin repositories beside this
 one (--siblings, default: the folder that holds this repository) are refused.
 """
@@ -20,6 +20,7 @@ from pathlib import Path
 TEMPLATE = ("NewPluginTemplate", "Tmpl")
 RESERVED = {"tmpl", "expl"}   # the template's code, and the one it had before, which a released plugin owns
 PROJECTS = "tests/daw-projects"
+PROJECT_NAME = "Test Project"   # as the template ships them; a plugin's are "<plugin name> Test Project"
 
 
 def setting(text, key):
@@ -140,6 +141,18 @@ def retarget_projects(root, manufacturer, new, old=TEMPLATE):
     return changed
 
 
+def rename_projects(root, new, old):
+    """Names the projects after the plugin. One that was given another name by hand keeps it, and nothing is
+    overwritten. Returns the new paths."""
+    stems = {PROJECT_NAME, f"{TEMPLATE[0]} {PROJECT_NAME}", f"{old} {PROJECT_NAME}"}
+    renamed = []
+    for path in sorted((Path(root) / PROJECTS).glob("*/*")):   # a .logicx is a folder; its inside keeps its names
+        target = path.with_name(f"{new} {PROJECT_NAME}{path.suffix}")
+        if path.stem in stems and path.suffix.lower() in (".cpr", ".rpp", ".logicx") and not target.exists():
+            renamed.append(path.rename(target))
+    return renamed
+
+
 def ask(question, default):
     return input(f"{question} [{default}]: ").strip() or default
 
@@ -185,6 +198,8 @@ def main(argv=None):
         changed += retarget_projects(args.root, manufacturer, (name, code), old)
     for path in changed:
         print(f"{name} is in the slot of {path.relative_to(args.root).as_posix()}")
+    for path in rename_projects(args.root, name, old[0]):
+        print(f"Project named {path.relative_to(args.root).as_posix()}")
     return 0
 
 
