@@ -77,24 +77,52 @@ class NewPlugin(unittest.TestCase):
         config = (ROOT / "config.cmake").read_text(encoding="utf-8")   # a plugin made from the template has its own
         was = np.setting(config, "wPLUGIN_NAME"), np.setting(config, "wPLUGIN_CODE")
         (self.repo / "config.cmake").write_bytes(CONFIG.format(*was).encode())
-        files = [p for p in (self.repo / np.PROJECTS).rglob("*") if p.is_file()]
-        before = {p: p.read_bytes() for p in files}
+        folder = self.repo / np.PROJECTS
+
+        def contents():   # by the path without the project's own name, which changes
+            found = {}
+            for p in folder.rglob("*"):
+                if p.is_file():
+                    key = p.relative_to(folder).as_posix()
+                    for own in (self.settings()[0] + " ", was[0] + " "):
+                        key = key.replace(own + np.PROJECT_NAME, np.PROJECT_NAME)
+                    found[key] = p
+            return found
+
+        before = {key: p.read_bytes() for key, p in contents().items()}
         for name in ("MyDelay", "A Much Longer Plugin Name"):   # the second run retargets a retargeted project
             self.run_it("--name", name, "--code", "MyDl" if name == "MyDelay" else "Mlpn", "--yes")
-            for path in files:
+            self.assertEqual(sorted(contents()), sorted(before), "a project was lost or added")
+            for kind in ("cubase/{}.cpr", "reaper/{}.rpp", "logic/{}.logicx"):
+                self.assertTrue((folder / kind.format(f"{name} {np.PROJECT_NAME}")).exists(), kind)
+            for key, path in contents().items():
                 data = path.read_bytes()
                 if not np.retarget(path):
-                    self.assertEqual(data, before[path], path)
+                    self.assertEqual(data, before[key], path)
                     continue
-                self.assertNotEqual(data, before[path], path)
+                self.assertNotEqual(data, before[key], path)
                 for form in (lambda c: np.vst3_id("WLAD", c), lambda c: c.encode()[::-1],
                              lambda c: b"%d" % int.from_bytes(c.encode(), "big")):   # the three ways a host writes it
                     self.assertNotIn(form(was[1]), data, path)
-                    self.assertGreaterEqual(data.count(form(self.settings()[1])), before[path].count(form(was[1])), path)
+                    self.assertGreaterEqual(data.count(form(self.settings()[1])), before[key].count(form(was[1])), path)
                 self.assertNotIn(was[0][:11].encode(), data, path)
                 self.assertIn(self.settings()[0][:11].encode(), data, path)
                 if path.suffix != ".rpp":
-                    self.assertEqual(len(data), len(before[path]), "a binary project must keep its length")
+                    self.assertEqual(len(data), len(before[key]), "a binary project must keep its length")
+
+    def test_project_names(self):
+        cubase = self.repo / np.PROJECTS / "cubase"
+        cubase.mkdir(parents=True)
+        for name in ("Test Project.cpr", "My song.cpr", "Test Project.bak"):
+            (cubase / name).write_bytes(name.encode())
+        self.run_it("--name", "MyDelay", "--code", "MyDl", "--yes")
+        self.run_it("--yes")   # again: nothing more to do
+        self.assertEqual(sorted(p.name for p in cubase.iterdir()),
+                         ["My song.cpr", "MyDelay Test Project.cpr", "Test Project.bak"])
+        (cubase / "Test Project.cpr").write_bytes(b"another")
+        self.run_it("--yes")   # the name is taken: nothing is overwritten
+        self.assertEqual((cubase / "MyDelay Test Project.cpr").read_bytes(), b"Test Project.cpr")
+        self.assertEqual((cubase / "Test Project.cpr").read_bytes(), b"another")
 
 
 if __name__ == "__main__":
