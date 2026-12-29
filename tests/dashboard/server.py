@@ -25,6 +25,7 @@ import ipaddress
 import json
 import mimetypes
 import os
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -40,6 +41,9 @@ from common import PLATFORM, config  # noqa: E402
 
 IMAGE = ('.png', '.jpg', '.jpeg')
 TEXT = ('.log', '.txt', '.json', '.md')
+REPORTS = ROOT / 'tests' / 'reports'
+RUNS_LISTED = 30                          # newest runs per machine in the sidebar
+RUN_NAME = re.compile(r'[\w-][\w.-]*')    # a results folder's name; never a path
 
 
 class Source:
@@ -65,8 +69,8 @@ class Source:
         return '"' + ('$HOME/' + path[2:] if path.startswith('~/') else path) + '"'
 
     def run_dir(self):
-        if self.pinned:
-            return self.pinned
+        if self.pinned is not None:
+            return self.pinned or None
         if self.ssh:
             line = self._ssh(f'cd {self.remote(str(self.base))} 2>/dev/null && ls -t */progress.jsonl 2>/dev/null | head -1').decode().strip()
             return line.split('/')[0] if line else None
@@ -107,6 +111,50 @@ class Source:
             run, events, self.error = None, [], str(error)
         return dict(name=self.name, run=run, events=events, error=self.error, remote=bool(self.ssh))
 
+    # [Claude 2026-12-29] The sidebar of past runs (Joe, 2026-11-02: "ideally we can see previous runs etc.").
+    def runs(self):
+        """This machine's newest runs, each with the few events that sum it up. Cached 15 s (60 s after an error)."""
+        hit = self.cache.get('runs')
+        if hit and time.time() - hit[0] < hit[2]:
+            return hit[1]
+        try:
+            found, keep = self._runs(), 15
+        except Exception:
+            found, keep = (hit[1] if hit else []), 60
+        self.cache['runs'] = (time.time(), found, keep)
+        return found
+
+    def _runs(self):
+        marks = ('"event": "run-prepare"', '"event": "run-start"', '"event": "run-end"')
+        if self.ssh:
+            text = self._ssh(f'cd {self.remote(str(self.base))} 2>/dev/null && ls -t */progress.jsonl 2>/dev/null | head -{RUNS_LISTED} | '
+                             'while read -r f; do echo "@@$f"; grep -E \'"event": "run-(prepare|start|end)"\' "$f"; done').decode('utf-8', 'replace')
+        else:
+            files = sorted(self.base.glob('*/progress.jsonl'), key=lambda p: p.stat().st_mtime, reverse=True)[:RUNS_LISTED]
+            text = '\n'.join('@@' + f.parent.name + '/\n' + f.read_text(encoding='utf-8', errors='replace') for f in files)
+        found = []
+        for line in text.splitlines():
+            if line.startswith('@@'):
+                found.append(dict(name=line[2:].split('/')[0], first=None, end=None))
+            elif found and any(m in line for m in marks):
+                event = json.loads(line)
+                if event['event'] == 'run-end':
+                    found[-1]['end'] = event
+                elif not found[-1]['first'] or found[-1]['first']['event'] == 'run-prepare' and event['event'] == 'run-start':
+                    found[-1]['first'] = dict(event, time=(found[-1]['first'] or event)['time'])
+        return [r for r in found if r['first']]
+
+    def at(self, run):
+        """This machine showing one named past run; a machine that has no such run shows nothing."""
+        copies = self.cache.setdefault('at', {})
+        if run not in copies:
+            there = any(r['name'] == run for r in self.runs())
+            if not there:
+                return Source(self.name, self.ssh, None if not self.ssh else str(self.base.parent.parent), pinned='')
+            copies[run] = Source(self.name, self.ssh, None if not self.ssh else str(self.base.parent.parent), pinned=run)
+            copies[run].base = self.base
+        return copies[run]
+
 
 def github_token():
     try:
@@ -118,7 +166,6 @@ def github_token():
 
 
 def github_repo():
-    import re
     url = subprocess.run(['git', '-C', str(ROOT), 'remote', 'get-url', 'origin'], capture_output=True, text=True).stdout.strip()
     m = re.search(r'github\.com[:/]([^/]+/[^/]+?)(?:\.git)?$', url)
     return m.group(1) if m else None
@@ -200,9 +247,25 @@ def sources_from(args):
     return sources
 
 
+def past_runs(sources):
+    """Every run the machines still have, newest first, one entry per name (a release run has the same name on both),
+    and the saved report pages."""
+    runs = {}
+    for source in sources:
+        for r in source.runs():
+            entry = runs.setdefault(r['name'], dict(name=r['name'], machines=[], started=r['first']['time'], commit=r['first'].get('commit'),
+                                                    what=r['first'].get('run'), status='PASS'))
+            entry['machines'].append(source.name)
+            entry['started'] = min(entry['started'], r['first']['time'], key=datetime.datetime.fromisoformat)
+            status = r['end'].get('status') if r['end'] else 'OPEN'   # OPEN: running, or cut off; the page knows which is newest
+            entry['status'] = max(entry['status'], status or 'FAIL', key=['PASS', 'OPEN', 'FAIL'].index)
+    reports = sorted(REPORTS.glob('*.html'), key=lambda p: p.stat().st_mtime, reverse=True) if REPORTS.is_dir() else []
+    return dict(runs=sorted(runs.values(), key=lambda r: datetime.datetime.fromisoformat(r['started']), reverse=True), reports=[p.stem for p in reports])
+
+
 def snapshot(sources, github):
     machines = [s.state() for s in sources]
-    commits = {e.get('commit') for m in machines for e in m['events'] if e.get('event') == 'run-start'}
+    commits = {e.get('commit') for m in machines for e in m['events'] if e.get('event') in ('run-prepare', 'run-start')}
     commit = next(iter(commits)) if len(commits) == 1 else None
     # [Claude 2026-10-31] The plan: tests/sequence.json, so the page lists every test in run order before it starts.
     try:
@@ -275,9 +338,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             if url.path in ('/', '/index.html'):
                 return self.send(200, (HERE / 'index.html').read_bytes(), 'text/html; charset=utf-8')
+            if url.path == '/api/runs':
+                return self.send(200, json.dumps(past_runs(self.sources)))
+            if url.path == '/report':
+                if not RUN_NAME.fullmatch(q.get('name', '')):
+                    return self.send(403, '{"error": "not a report name"}')
+                return self.send(200, (REPORTS / (q['name'] + '.html')).read_bytes(), 'text/html; charset=utf-8')
+            sources = self.sources
+            if q.get('run'):   # a past run picked in the sidebar
+                if not RUN_NAME.fullmatch(q['run']):
+                    return self.send(403, '{"error": "not a run name"}')
+                sources = [s.at(q['run']) for s in sources]
             if url.path == '/api/state':
-                return self.send(200, json.dumps(snapshot(self.sources, self.github)))
-            source = next((s for s in self.sources if s.name == q.get('machine')), None)
+                return self.send(200, json.dumps(snapshot(sources, self.github)))
+            source = next((s for s in sources if s.name == q.get('machine')), None)
             if not source:
                 return self.send(404, '{"error": "unknown machine"}')
             if url.path == '/api/test':

@@ -241,6 +241,7 @@ hand; the automated Cubase comparison still needs its own harness project and go
 
 ```powershell
 python -m unittest discover -s tests/lib -p test_runner.py -v
+python -m unittest discover -s tests/lib -p test_dashboard.py -v
 python -m unittest discover -s tests/lib -p test_new_plugin.py -v   # scripts/new_plugin.py: name, code, DAW projects
 ```
 
@@ -292,6 +293,7 @@ Every event has `v` (1), `time` (local ISO 8601 with offset) and `event`:
 | `event` | Fields |
 |---|---|
 | `run-start` | `run` (`all`, `product` or a test ID run alone), `machine` (host name), `platform` (`win`/`mac`), `profile` (`local`/`ci`), `commit` (full SHA), `dirty` (uncommitted tracked files, `[]` when clean), `build` (the product VST3's embedded build id and SHA-256, the web manifest id for a web-only run, or `null`) |
+| `run-prepare` | `run`, `machine`, `platform`, `commit`: the release check has begun and its builds are going, so no test has started (`tests/lib/prepare.py`). Optional; `run-start` follows it in the same file |
 | `test-start` | `id` (registry ID, e.g. `W-04`), `title` |
 | `test-finish` | `id`, `status` (`PASS`/`FAIL`/`SKIP`/`PLANNED`), `counts` (checks by status), `seconds` |
 | `run-end` | `run`, `status` (`PASS` or `FAIL`), `counts` (all checks), `seconds` |
@@ -332,6 +334,12 @@ for skipped and planned), passed / failed / skipped / planned counts, Started, S
 end and elapsed time at the top. When nothing is running it says "Idle, last run ended ...". A row expands while running
 and after: its checks, log tails, screenshots and numbers. `?plan=all`, `all:win`, `SU-03` or `test:W-09` in the address
 picks the view; `Run-Release-Check.ps1` opens it on `?plan=all`. The saved report page has the same layout.
+
+The sidebar at the left lists past runs (the newest 30 results folders of each machine, one line per run name) and the
+saved reports in `tests/reports`; on a phone it is a drop-down. Pick one to see that run's rows, logs and screenshots;
+`Newest` is the live view. `?run=<folder name>` opens one. A run with no end that is not the newest reads "Cut off".
+Deleting a results folder takes that run off the list. The release check marks a new run before it builds
+(`run-prepare`), so every row reads not started at once instead of showing the last run's marks.
 
 It reads only what runs write: each machine's newest `tests/results/<run>/progress.jsonl` and `<ID>.json`
 (the Mac over SSH, from `wTEST_DASHBOARD_MAC` / `wTEST_DASHBOARD_MAC_REPO` in config.cmake), and the GitHub

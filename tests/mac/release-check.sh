@@ -15,6 +15,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "Mac check
 type wla_release_pause >/dev/null 2>&1 && wla_release_pause
 CMAKE="${WLA_TEST_CMAKE:-cmake}"
 mkdir -p "tests/results/$NAME"
+"$PYTHON" tests/lib/prepare.py "tests/results/$NAME"   # [Claude 2026-12-29] the dashboard shows the new run while this builds
 if ! "$CMAKE" --build build-tests --config Release -j 6 > "tests/results/$NAME/build.log" 2>&1; then
   echo "Mac build failed; see tests/results/$NAME/build.log"; code=8
 else

@@ -36,6 +36,8 @@ $cfg = & $Python -c "import sys;sys.path.insert(0,'tests/lib');from common impor
 $macHost, $macRepo, $product = $cfg[0].Trim(), $cfg[1].Trim(), $cfg[2].Trim()
 $stamp = (Get-Date -Format 'yyyy-MM-dd_HHmm') + '-release'
 Say "Release check of $commit as $Report; results tests/results/$stamp"
+# [Claude 2026-12-29] The new run exists from here on, so the dashboard clears to "not started" while the builds run.
+& $Python tests/lib/prepare.py "tests/results/$stamp"
 if (-not (Get-NetTCPConnection -LocalPort 4120 -State Listen -ErrorAction SilentlyContinue)) {
     Start-Process -WindowStyle Hidden -FilePath $Python -ArgumentList @('tests/dashboard/server.py', '--port', '4120')
     Say 'Started the dashboard: http://127.0.0.1:4120/'
