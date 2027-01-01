@@ -15,7 +15,7 @@ Ported from Tertiary (2026-10-29). Everything here reads its names, codes and fo
 | `regression/examples/` | Tertiary's LFO checks, as examples of a regression script. Not run | Example |
 | `run_all.ps1` | The local run on the mini PC: build, pluginval, host test, unit tests, product scripts, renders, one summary | Generic |
 | `ci/` | Scripts the workflows call: `config.sh` (reads config.cmake), `mac_checks.sh`, the installer tests, the unsigned self-test installer | Generic |
-| `reaper/` | REAPER harness (parked, not yet run). See its README | Generic |
+| `reaper/` | The built plugin in REAPER, compared with the golden render. See its README | Generic |
 | `ui/` | UI robot tests: placeholder, arriving from Tertiary's ui-tests branch | Placeholder |
 | `../review/ReviewRender.cpp` | Runs the processor (and editor) offline. Built with `-DWLA_REVIEW_RENDER=ON` | Generic |
 

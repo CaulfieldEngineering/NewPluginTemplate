@@ -6,5 +6,5 @@
 - [ ] Rule (Joe, 2026-10-29): when Tertiary's pipeline or tests change, the generic part comes here too, driven by `config.cmake`.
 - [ ] Windows installer (`package_config/installer_win.iss.in`) still assumes VST3 and Standalone; make it follow `wFORMATS` like the Mac installer does.
 - [ ] Each new plugin: fill in `wWOO_PRODUCT_ID`, write its golden renders (`HostTest --make-golden`), its `render_settings.json`, and its product checks (`ProductTests`, `productChecks()`, `regression/product/`).
-- [ ] REAPER harness (`plugin/tests/reaper`) is prepared, not yet run anywhere (see its README).
+- [x] REAPER test (`plugin/tests/reaper`): runs on Mac and Windows (December 31, 2026).
 

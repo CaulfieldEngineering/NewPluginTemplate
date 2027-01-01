@@ -263,8 +263,11 @@ void section1()
     {
         auto p = create(rate, 2048);
         if (p == nullptr) return;
-        // Silence after the tone, longer than the plugin's own tail, must end in silence
-        const double tailSeconds = juce::jmin(10.0, p->getTailLengthSeconds()) + 1.0;
+        // After the tone comes silence: the whole tail the plugin reports, then one second more. In that last
+        // second the sound must be at least 60 dB below its loudest, which is where a tail counts as over.
+        // (It used to stop waiting after 10 s and ask for -80 dBFS. A delay with a longer tail was still
+        // sounding then, as it should, and failed.) A minute is the most this waits.
+        const double tailSeconds = juce::jmin(60.0, p->getTailLengthSeconds()) + 1.0;
         auto in = sine(rate, 3);
         juce::AudioBuffer<float> withSilence(2, in.getNumSamples() + (int) (rate * tailSeconds));
         withSilence.clear();
@@ -272,11 +275,11 @@ void section1()
 
         auto out = render(*p, withSilence, blocks);
         auto s = stats(out), si = stats(in);
-        auto tail = stats(out, out.getNumSamples() - (int) (rate * 0.1));
+        auto tail = stats(out, out.getNumSamples() - (int) rate);
         auto name = "1 process at " + juce::String(rate / 1000.0, 1) + " kHz, blocks 32-2048";
-        check(s.nonFinite == 0 && s.subnormal == 0 && s.peak < 4.0f && tail.peak < 1.0e-4f,
+        check(s.nonFinite == 0 && s.subnormal == 0 && s.peak < 4.0f && tail.peak <= s.peak * 0.001f,
               name, "peak " + dB(s.peak) + " (input " + dB(si.peak) + "), NaN/inf " + juce::String(s.nonFinite)
-                  + ", denormals " + juce::String(s.subnormal) + ", end of tail " + dB(tail.peak));
+                  + ", denormals " + juce::String(s.subnormal) + ", after the " + juce::String(p->getTailLengthSeconds(), 1) + " s tail " + dB(tail.peak));
     }
 
     // Change sample rate and block size on a running instance, as a host does when the project changes

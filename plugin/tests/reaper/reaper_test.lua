@@ -1,25 +1,17 @@
 -- reaper_test.lua
--- Written by Claude (2026-10-27) for Tertiary; ported to the template 2026-10-29 (the plugin's name and the
--- parameter to automate come from the environment, set by run_reaper_test.py from config.cmake). PREPARED, NOT RUN: REAPER isn't installed on the mini PC (Joe hasn't decided;
--- REAPER is a free evaluation, then a $60 licence). See README.md in this folder.
+-- The half of the REAPER test that runs inside REAPER; run_reaper_test.py starts it. See README.md.
 --
--- A ReaScript that REAPER runs at start-up (run_reaper_test.py starts it). It builds the test project from
--- scratch, so there is no hand-made plugin state in it:
---   1. a 48 kHz project, one track with the golden input (input.wav, written by HostTest --write-input)
---   2. the plugin (VST3) on the track, all defaults; renders out/reaper_default.wav (compared with golden/default.wav)
---   3. an automation envelope on WLA_AUTOMATE (0 to 1 over 2 s);
---      renders out/reaper_automation.wav (checked for sanity: no NaN, and different from the default render)
---   4. saves the project as tertiary_test.rpp (the plugin with its automation), then quits REAPER
--- From the environment (run_reaper_test.py): WLA_TEST_DIR (this folder), WLA_PLUGIN_NAME, WLA_COMPANY_NAME,
--- WLA_AUTOMATE (a parameter name; empty = the first parameter).
+-- It builds the project from scratch, so no saved plug-in state is involved:
+--   1. a 48 kHz / 120 BPM project with HostTest's 2 s test signal on one track
+--   2. the plugin at its defaults, rendered twice (compared with golden/default.wav, and with each other)
+--   3. an automation envelope, 0 to 1 over the 2 s, on the parameter WLA_AUTOMATE (empty: the first), and a third render
+--   4. the project saved, and REAPER quits
+-- From the environment: WLA_TEST_DIR (where to read and write), WLA_PREFIX, WLA_FX, WLA_AUTOMATE.
 
 local dir = os.getenv("WLA_TEST_DIR") or reaper.GetResourcePath()
-local plugin = os.getenv("WLA_PLUGIN_NAME") or "NewPluginTemplate"
-local company = os.getenv("WLA_COMPANY_NAME") or "Wonderland Audio"
-local automate = os.getenv("WLA_AUTOMATE") or ""
 local sep = package.config:sub(1, 1)
 local function path(name) return dir .. sep .. name end
-local log = io.open(path("out" .. sep .. "reaper_log.txt"), "w")
+local log = io.open(path("out" .. sep .. (os.getenv("WLA_PREFIX") or "reaper") .. "_log.txt"), "w")
 local function say(text) if log then log:write(text .. "\n") log:flush() end end
 
 -- 1. Project and track ------------------------------------------------------------------------------------
@@ -32,46 +24,82 @@ local track = reaper.GetTrack(0, 0)
 reaper.SetOnlyTrackSelected(track)
 reaper.SetEditCurPos(0, false, false)
 reaper.InsertMedia(path("input.wav"), 0)                         -- 0 = add to the selected track at the cursor
+local item = reaper.GetTrackMediaItem(track, 0)
+for _, key in ipairs({"D_FADEINLEN", "D_FADEOUTLEN", "D_FADEINLEN_AUTO", "D_FADEOUTLEN_AUTO"}) do
+    reaper.SetMediaItemInfo_Value(item, key, 0)
+end
+reaper.SetMediaTrackInfo_Value(track, "D_VOL", 1)
+reaper.SetMediaTrackInfo_Value(reaper.GetMasterTrack(0), "D_VOL", 1)
+say("REAPER " .. reaper.GetAppVersion() .. "; 48000 Hz stereo; 120 BPM; 96000 frames")
 
--- 2. The plugin -------------------------------------------------------------------------------------------
-local fx = reaper.TrackFX_AddByName(track, "VST3:" .. plugin .. " (" .. company .. ")", false, -1)
-if fx < 0 then fx = reaper.TrackFX_AddByName(track, plugin, false, -1) end
-if fx < 0 then say("FAIL " .. plugin .. " not found in REAPER's plug-in list") reaper.Main_OnCommand(40004, 0) return end
-say("loaded " .. plugin .. " as FX " .. fx)
+-- 2. The plugin ------------------------------------------------------------------------------------------
+local want = os.getenv("WLA_FX")                                  -- "VST3:MyPlugin" or "AU:MyPlugin"
+local plugin = want:match(":(.*)$")
+local prefix = os.getenv("WLA_PREFIX") or "reaper"
+local fx = reaper.TrackFX_AddByName(track, want, false, -1)
+if fx < 0 then say("FAIL " .. want .. " not found in REAPER's plug-in list") reaper.Main_OnCommand(40004, 0) return end
+local _, fxname = reaper.TrackFX_GetFXName(track, fx, "")
+say("loaded " .. plugin .. " as FX " .. fx .. ": " .. fxname)
+-- Keep REAPER's own identity/offline flag beside the mapped-module proof.
+local _, ident = reaper.TrackFX_GetNamedConfigParm(track, fx, 'fx_ident')
+say('fx_ident: ' .. ident .. '; offline=' .. tostring(reaper.TrackFX_GetOffline(track, fx)))
 
 -- Render settings: the whole project, master mix, 48 kHz stereo, 32-bit float WAV, no tail
+-- Let the Python driver verify the mapped binary before rendering.
+local function run_tests()
 local function renderTo(name)
     reaper.GetSetProjectInfo_String(0, "RENDER_FILE", path("out"), true)
     reaper.GetSetProjectInfo_String(0, "RENDER_PATTERN", name, true)
-    reaper.GetSetProjectInfo_String(0, "RENDER_FORMAT", "ZXZhdyAAAQ==", true)   -- "evaw", 32-bit float (unverified)
+    reaper.GetSetProjectInfo_String(0, "RENDER_FORMAT", "ZXZhdyAAAQ==", true)   -- WAV, 32-bit float
     reaper.GetSetProjectInfo(0, "RENDER_SRATE", 48000, true)
     reaper.GetSetProjectInfo(0, "RENDER_CHANNELS", 2, true)
-    reaper.GetSetProjectInfo(0, "RENDER_BOUNDSFLAG", 1, true)    -- entire project
+    reaper.GetSetProjectInfo(0, "RENDER_BOUNDSFLAG", 0, true)    -- exact bounds
+    reaper.GetSetProjectInfo(0, "RENDER_STARTPOS", 0, true)
+    reaper.GetSetProjectInfo(0, "RENDER_ENDPOS", 2.0, true)
     reaper.GetSetProjectInfo(0, "RENDER_SETTINGS", 0, true)      -- master mix
     reaper.GetSetProjectInfo(0, "RENDER_TAILFLAG", 0, true)
+    reaper.GetSetProjectInfo(0, "RENDER_DITHER", 0, true)
+    reaper.GetSetProjectInfo(0, "RENDER_NORMALIZE", 0, true)
     reaper.Main_OnCommand(42230, 0)                              -- Render project, using the most recent settings
     say("rendered " .. name)
 end
-renderTo("reaper_default")
+renderTo(prefix .. "_default")
+renderTo(prefix .. "_repeat")                              -- the same project and instance, a second transport start
+reaper.Main_SaveProjectEx(0, path("out" .. sep .. prefix .. "_default.rpp"), 8)
 
 -- 3. Automation ------------------------------------------------------------------------------------------
-local depth = -1
-for i = 0, reaper.TrackFX_GetNumParams(track, fx) - 1 do
+local automate = os.getenv("WLA_AUTOMATE") or ""
+local bypass = reaper.TrackFX_GetParamFromIdent(track, fx, ":bypass")   -- REAPER adds its own controls from here on
+local numParams = bypass >= 0 and bypass or reaper.TrackFX_GetNumParams(track, fx)
+local index = -1
+for i = 0, numParams - 1 do
     local _, name = reaper.TrackFX_GetParamName(track, fx, i, "")
-    if (automate == "" and depth < 0) or name == automate then depth = i end
+    if index < 0 and name ~= "Bypass" and (automate == "" or name == automate) then index = i end
 end
-if depth >= 0 then
-    local env = reaper.GetFXEnvelope(track, fx, depth, true)
+if index >= 0 then
+    local env = reaper.GetFXEnvelope(track, fx, index, true)
     reaper.InsertEnvelopePoint(env, 0.0, 0.0, 0, 0, false, true)
     reaper.InsertEnvelopePoint(env, 2.0, 1.0, 0, 0, false, true)
     reaper.Envelope_SortPoints(env)
-    renderTo("reaper_automation")
+    renderTo(prefix .. "_automation")
+elseif automate == "" then
+    say("SKIP no parameters")
 else
-    say("SKIP no parameter to automate (" .. automate .. ")")
+    say("FAIL no parameter " .. automate)
 end
 
 -- 4. Save the project and quit ---------------------------------------------------------------------------
-reaper.Main_SaveProjectEx(0, path("reaper_test.rpp"), 0)
-say("saved reaper_test.rpp")
+reaper.Main_SaveProjectEx(0, path("out" .. sep .. prefix .. "_test.rpp"), 8) -- save supplied path without a dialog
+say("saved " .. prefix .. "_test.rpp")
 if log then log:close() end
-reaper.Main_OnCommand(40004, 0)                                  -- File: Quit REAPER
+-- Windows driver waits for startup informational dialogs before native Quit.
+if os.getenv('WLA_DRIVER_QUIT') ~= '1' then reaper.Main_OnCommand(40004, 0) end
+end
+local until_time = reaper.time_precise() + 20
+local function wait_for_module_check()
+    local f = io.open(path('module-inspected'), 'r')
+    if f then f:close() run_tests()
+    elseif reaper.time_precise() > until_time then say('FAIL module inspection timed out') reaper.Main_OnCommand(40004, 0)
+    else reaper.defer(wait_for_module_check) end
+end
+if os.getenv('WLA_VERIFY_MODULE') == '1' then wait_for_module_check() else run_tests() end

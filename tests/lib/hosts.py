@@ -150,7 +150,7 @@ def reaper(r, args):
     settings = '[reaper]\n' + ''.join(key + '=' + scan_path + '\n' for key in
             ('vstpath', 'vstpath64', 'vstpath_arm64')) + 'renderclosewhendone=4\n'
     if PLATFORM == 'win':
-        # The verified dummy-device profile from plugin/tests/reaper/README.md.
+        # The dummy audio device: without a device chosen, a new REAPER profile asks for one and the script waits.
         settings += '[audioconfig]\nmode=4\ndummy_srate=48000\ndummy_blocksize=512\n'
     else:
         settings += 'coreaudioindevnew=<default system devices>\ncoreaudiooutdevnew=<default system devices>\ncoreaudiosrate=48000\ncoreaudiosrateuse=1\ncoreaudiobs=512\ncoreaudiobsuse=1\n'
